@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Однорукий бандит</title>
+<style>
+:root{--bg:#0f1724;--accent:#ffd166;--muted:#9aa4b2;--glass:rgba(255,255,255,0.04);}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+body{background:radial-gradient(1200px 600px at 10% 10%,#071027 0%,transparent 20%),radial-gradient(900px 400px at 90% 90%,#051225 0%,transparent 15%),var(--bg);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;}
+.wrap{width:100%;max-width:980px;background:rgba(255,255,255,0.02);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(2,6,23,0.6);display:grid;grid-template-columns:1fr 340px;gap:18px;}
+.board{padding:18px;border-radius:12px;display:flex;flex-direction:column;gap:12px;align-items:center;}
+.title h1{margin:0;font-size:20px;color:var(--accent);}
+.slot{display:flex;gap:12px;align-items:center;justify-content:center;padding:14px;background:var(--glass);border-radius:12px;width:100%;box-sizing:border-box;}
+.reel{width:110px;height:150px;background:rgba(255,255,255,0.02);border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);box-shadow:inset 0 6px 18px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;}
+.reel .strip{width:100%;transform:translateY(0);}
+.cell{height:50px;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;user-select:none;border-bottom:1px dashed rgba(255,255,255,0.02);}
+.cell.center{box-shadow:inset 0 0 0 2px rgba(255,209,102,0.03);font-weight:700;font-size:38px;}
+.panel{padding:18px;border-radius:12px;background:rgba(255,255,255,0.01);display:flex;flex-direction:column;gap:12px;}
+.row{display:flex;gap:8px;align-items:center;}
+button{background:linear-gradient(180deg,var(--accent),#f4b942);border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.45);}
+button:disabled{opacity:0.45;cursor:not-allowed;}
+.log{font-size:13px;color:var(--muted);background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;}
+.result{margin-top:8px;padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);font-weight:700;text-align:center;}
+.spinning .strip{animation:spinAnim 0.18s steps(3) infinite;}
+@keyframes spinAnim{0%{transform:translateY(0);}100%{transform:translateY(-150%);}}
+@media(max-width:920px){.wrap{grid-template-columns:1fr;max-width:720px;}.panel{order:2;}}
+@media(max-width:420px){.reel{width:86px;height:120px}.cell{height:40px;font-size:28px}.cell.center{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="board">
+<div class="title"><h1>Однорукий бандит</h1></div>
+<div class="slot">
+<div class="reel"><div class="strip" id="s0"></div></div>
+<div class="reel"><div class="strip" id="s1"></div></div>
+<div class="reel"><div class="strip" id="s2"></div></div>
+</div>
+<div class="log" id="log">Готово</div>
+<div id="res" class="result" style="display:none"></div>
+</div>
+<div class="panel">
+<div class="row"><span>Гравець: <span id="name"></span></span><span style="margin-left:auto">Спроби: <span id="att">3</span></span></div>
+<div class="row"><button id="spin">Крутити</button><button id="new">Нова гра</button></div>
+</div>
+</div>
+<script>
+const sym=["🍒","🍋","🍊","🍉","⭐","7️⃣"];
+let att=3,lock=false;
+const s=[s0,s1,s2],log=document.getElementById("log"),res=document.getElementById("res"),attL=document.getElementById("att"),nm=document.getElementById("name"),spinb=document.getElementById("spin"),newb=document.getElementById("new");
+function n(){let x;while(true){x=prompt("Введіть ваше ім’я:","");if(x===null){x="Гравець";break;}x=x.trim();if(x.length>1)break;}return x;}
+function sh(a){let b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function u(c){return sh(sym).slice(0,c);}
+function r(i,a){s[i].innerHTML="";a.forEach((x,j)=>{let d=document.createElement("div");d.className="cell"+(j==1?" center":"");d.textContent=x;s[i].appendChild(d);});}
+function ini(){for(let i=0;i<3;i++)r(i,u(3));log.textContent="Готово.";}
+function ch(){let g=[[],[],[]];for(let c=0;c<3;c++){let k=s[c].children;for(let r=0;r<3;r++)g[r][c]=k[r].textContent;}for(let r=0;r<3;r++){if(g[r][0]==g[r][1]&&g[r][1]==g[r][2])return{w:1,r:r,t:g[r][0]};}return{w:0};}
+function spin(){if(lock||att<=0)return;lock=true;res.style.display="none";log.textContent="Обертання...";spinb.disabled=true;newb.disabled=true;
+let dur=[1100,1500,1900],intv=[],rl=[...document.querySelectorAll(".reel")];
+rl.forEach(r=>r.classList.add("spinning"));
+for(let i=0;i<3;i++)intv[i]=setInterval(()=>{r(i,[sym[Math.random()*sym.length|0],sym[Math.random()*sym.length|0],sym[Math.random()*sym.length|0]]);},80);
+for(let i=0;i<3;i++)setTimeout(()=>{clearInterval(intv[i]);r(i,u(3));},dur[i]);
+setTimeout(()=>{rl.forEach(r=>r.classList.remove("spinning"));att--;attL.textContent=att;let w=ch();if(w.w){log.textContent="Перемога!";res.style.display="block";res.textContent="Ви виграли: "+w.t+w.t+w.t;res.style.background="linear-gradient(90deg,#073b0a,#0b6b18)";spinb.disabled=true;lock=false;newb.disabled=false;}else{if(att>0){log.textContent="Немає збігів. Залишилось "+att+" спроб.";res.style.display="block";res.textContent="Немає збігів";res.style.background="linear-gradient(90deg,#3a0b0b,#621010)";lock=false;spinb.disabled=false;newb.disabled=false;}else{log.textContent="Гру завершено.";res.style.display="block";res.textContent="Спроби закінчились.";res.style.background="linear-gradient(90deg,#3a0b0b,#621010)";spinb.disabled=true;newb.disabled=false;lock=false;}}},Math.max(...dur)+200);}
+function reset(k=false){if(!k)nm.textContent=n();att=3;attL.textContent=att;spinb.disabled=false;newb.disabled=false;res.style.display="none";ini();}
+document.addEventListener("keydown",e=>{if(e.key==="Enter")spinb.click();else if(e.key.toLowerCase()==="r")newb.click();});
+spinb.addEventListener("click",spin);
+newb.addEventListener("click",()=>{const k=confirm("Зберегти ім’я гравця?");reset(k);});
+nm.textContent=n();ini();
+</script>
+</body>
+</html>
